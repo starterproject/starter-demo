@@ -1,0 +1,6 @@
+data/
+run/*.pid
+logs/
+run/beep-example
+.env
+01-users.sql

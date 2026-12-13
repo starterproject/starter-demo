@@ -1,0 +1,290 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": { "type": "mysql", "uid": "stdemo-mysql" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "hideFrom": { "tooltip": false, "viz": false, "legend": false }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "green", "value": null }]
+          }
+        }
+      },
+      "gridPos": { "h": 16, "w": 16, "x": 0, "y": 0 },
+      "id": 1,
+      "options": {
+        "basemap": {
+          "name": "OpenStreetMap",
+          "type": "osm-standard",
+          "config": {}
+        },
+        "controls": {
+          "mouseWheelZoom": true,
+          "showAttribution": true,
+          "showDebug": false,
+          "showMeasure": false,
+          "showScale": false,
+          "showZoom": true
+        },
+        "layers": [
+          {
+            "config": {
+              "showLegend": true,
+              "style": {
+                "color": { "fixed": "semi-dark-orange" },
+                "opacity": 0.85,
+                "rotation": { "fixed": 0, "max": 360, "min": -360, "mode": "mod" },
+                "size": { "fixed": 7, "max": 15, "min": 2 },
+                "symbol": { "fixed": "img/icons/marker/circle.svg", "mode": "fixed" },
+                "textConfig": {
+                  "fontSize": 12,
+                  "offsetX": 0,
+                  "offsetY": 0,
+                  "textAlign": "center",
+                  "textBaseline": "middle"
+                }
+              }
+            },
+            "filterData": { "id": "byRefId", "options": "ISS" },
+            "location": {
+              "mode": "coords",
+              "latitude": "latitude",
+              "longitude": "longitude"
+            },
+            "name": "ISS trail",
+            "tooltip": true,
+            "type": "markers"
+          },
+          {
+            "config": {
+              "showLegend": true,
+              "style": {
+                "color": { "fixed": "red" },
+                "opacity": 1,
+                "size": { "fixed": 14, "max": 20, "min": 2 },
+                "symbol": { "fixed": "img/icons/marker/circle.svg", "mode": "fixed" },
+                "text": { "field": "label", "mode": "field" },
+                "textConfig": {
+                  "fontSize": 12,
+                  "offsetX": 0,
+                  "offsetY": 16,
+                  "textAlign": "center",
+                  "textBaseline": "middle"
+                }
+              }
+            },
+            "filterData": { "id": "byRefId", "options": "NOW" },
+            "location": {
+              "mode": "coords",
+              "latitude": "latitude",
+              "longitude": "longitude"
+            },
+            "name": "ISS now",
+            "tooltip": true,
+            "type": "markers"
+          },
+          {
+            "config": {
+              "showLegend": true,
+              "style": {
+                "color": { "fixed": "dark-blue" },
+                "opacity": 1,
+                "size": { "fixed": 14, "max": 20, "min": 2 },
+                "symbol": { "fixed": "img/icons/marker/triangle.svg", "mode": "fixed" },
+                "text": { "field": "label", "mode": "field" },
+                "textConfig": {
+                  "fontSize": 12,
+                  "offsetX": 0,
+                  "offsetY": 16,
+                  "textAlign": "center",
+                  "textBaseline": "middle"
+                }
+              }
+            },
+            "filterData": { "id": "byRefId", "options": "HOME" },
+            "location": {
+              "mode": "coords",
+              "latitude": "latitude",
+              "longitude": "longitude"
+            },
+            "name": "Target (Colosseum)",
+            "tooltip": true,
+            "type": "markers"
+          }
+        ],
+        "tooltip": { "mode": "details" },
+        "view": {
+          "allLayers": true,
+          "id": "fit",
+          "lat": 41.8902,
+          "lon": 12.4923,
+          "zoom": 1.5
+        }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "stdemo-mysql" },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT FROM_UNIXTIME(tsec) AS time, latitude, longitude\nFROM (\n  SELECT\n    FLOOR(UNIX_TIMESTAMP(h.timestamp)) AS tsec,\n    MAX(CASE WHEN l.name = 'SPTR:latitude' THEN h.value END) AS latitude,\n    MAX(CASE WHEN l.name = 'SPTR:longitude' THEN h.value END) AS longitude\n  FROM history h\n  JOIN labels l ON l.id = h.label_id\n  WHERE l.name IN ('SPTR:latitude', 'SPTR:longitude')\n    AND $__timeFilter(h.timestamp)\n  GROUP BY FLOOR(UNIX_TIMESTAMP(h.timestamp))\n) pts\nWHERE latitude IS NOT NULL AND longitude IS NOT NULL\nORDER BY time",
+          "refId": "ISS"
+        },
+        {
+          "datasource": { "type": "mysql", "uid": "stdemo-mysql" },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT 'ISS' AS label, FROM_UNIXTIME(tsec) AS time, latitude, longitude\nFROM (\n  SELECT\n    FLOOR(UNIX_TIMESTAMP(h.timestamp)) AS tsec,\n    MAX(CASE WHEN l.name = 'SPTR:latitude' THEN h.value END) AS latitude,\n    MAX(CASE WHEN l.name = 'SPTR:longitude' THEN h.value END) AS longitude\n  FROM history h\n  JOIN labels l ON l.id = h.label_id\n  WHERE l.name IN ('SPTR:latitude', 'SPTR:longitude')\n  GROUP BY FLOOR(UNIX_TIMESTAMP(h.timestamp))\n) pts\nWHERE latitude IS NOT NULL AND longitude IS NOT NULL\nORDER BY time DESC\nLIMIT 1",
+          "refId": "NOW"
+        },
+        {
+          "datasource": { "type": "mysql", "uid": "stdemo-mysql" },
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT 'Colosseum' AS label, 41.8902 AS latitude, 12.4923 AS longitude",
+          "refId": "HOME"
+        }
+      ],
+      "title": "ISS vs target (Earth)",
+      "type": "geomap"
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "stdemo-mysql" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "blue", "value": null },
+              { "color": "green", "value": 300 },
+              { "color": "orange", "value": 450 }
+            ]
+          },
+          "unit": "lengthkm"
+        }
+      },
+      "gridPos": { "h": 4, "w": 8, "x": 16, "y": 0 },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "stdemo-mysql" },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT h.timestamp AS time, h.value AS altitude\nFROM history h\nJOIN labels l ON l.id = h.label_id\nWHERE l.name = 'SPTR:altitude'\n  AND $__timeFilter(h.timestamp)\nORDER BY h.timestamp",
+          "refId": "A"
+        }
+      ],
+      "title": "ISS altitude",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "stdemo-mysql" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "mappings": [
+            { "options": { "0": { "color": "text", "text": "off" } }, "type": "value" },
+            { "options": { "1": { "color": "green", "text": "ON" } }, "type": "value" }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "text", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "h": 4, "w": 8, "x": 16, "y": 4 },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "stdemo-mysql" },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT h.timestamp AS time, h.value AS beep\nFROM history h\nJOIN labels l ON l.id = h.label_id\nWHERE l.name = 'beep:status'\n  AND $__timeFilter(h.timestamp)\nORDER BY h.timestamp",
+          "refId": "A"
+        }
+      ],
+      "title": "beep:status",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "mysql", "uid": "stdemo-mysql" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "unit": "none"
+        }
+      },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 8 },
+      "id": 4,
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "single", "sort": "none" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "mysql", "uid": "stdemo-mysql" },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT h.timestamp AS time, h.value AS latitude\nFROM history h\nJOIN labels l ON l.id = h.label_id\nWHERE l.name = 'SPTR:latitude'\n  AND $__timeFilter(h.timestamp)\nORDER BY h.timestamp",
+          "refId": "LAT"
+        },
+        {
+          "datasource": { "type": "mysql", "uid": "stdemo-mysql" },
+          "format": "time_series",
+          "rawQuery": true,
+          "rawSql": "SELECT h.timestamp AS time, h.value AS longitude\nFROM history h\nJOIN labels l ON l.id = h.label_id\nWHERE l.name = 'SPTR:longitude'\n  AND $__timeFilter(h.timestamp)\nORDER BY h.timestamp",
+          "refId": "LON"
+        }
+      ],
+      "title": "ISS lat / lon",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": ["stdemo", "iss"],
+  "templating": { "list": [] },
+  "time": { "from": "now-6h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "STARTER demo — ISS",
+  "uid": "stdemo-iss",
+  "version": 2
+}

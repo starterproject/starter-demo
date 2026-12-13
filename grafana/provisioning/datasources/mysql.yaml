@@ -1,0 +1,19 @@
+apiVersion: 1
+
+datasources:
+  - name: STARTER demo
+    uid: stdemo-mysql
+    type: mysql
+    access: proxy
+    isDefault: true
+    editable: false
+    url: mysql:3306
+    user: STReader
+    jsonData:
+      database: STARTER
+      maxOpenConns: 20
+      maxIdleConns: 10
+      connMaxLifetime: 14400
+      timezone: Europe/Rome
+    secureJsonData:
+      password: $GRAFANA_STREADER_PASSWORD

@@ -1,0 +1,80 @@
+# STARTER demo — all containers.
+#   cd docker-build && docker build -f demo/Dockerfile -t starter-demo:local .
+#   cd demo && ./prepare-env.sh && docker compose --env-file .env up -d
+#
+# Grafana: http://127.0.0.1:3000
+# MySQL:   127.0.0.1:3307
+# Secrets: ./prepare-env.sh (random, printed once; .env gitignored)
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: starter-demo-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: STARTER
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - ./data/mysql:/var/lib/mysql
+      - ./01-users.sql:/docker-entrypoint-initdb.d/01-users.sql:ro
+      - ./02-skeleton.sql:/docker-entrypoint-initdb.d/02-skeleton.sql:ro
+    command:
+      - --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  starter:
+    image: starter-demo:local
+    container_name: starter-demo
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    # Host network: Avahi/mDNS + MySQL on 127.0.0.1:3307
+    network_mode: host
+    environment:
+      STARTER_DB_HOST: 127.0.0.1
+      STARTER_DB_PORT: "3307"
+      STARTER_DB_NAME: STARTER
+      STARTER_DB_USER: STWriter
+      STARTER_DB_PASS: ${MYSQL_STWRITER_PASSWORD}
+      STARTER_MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      STARTER_SERVICE_MATCH: "^STDEMO:.*"
+      TZ: Europe/Rome
+    # In-container dbus + avahi (see entrypoint-demo.sh). Host network for mDNS.
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    # Allow Avahi to use host interfaces under host networking
+    security_opt:
+      - apparmor:unconfined
+
+  grafana:
+    image: grafana/grafana-oss:11.5.2
+    container_name: starter-demo-grafana
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_DEFAULT_THEME: dark
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/json/iss-demo.json
+      GF_GEOMAP_DEFAULT_BASE_LAYER_CONFIG: '{"type":"osm-standard","config":{}}'
+      GF_GEOMAP_ENABLE_CUSTOM_BASELAYERS: "true"
+      GRAFANA_STREADER_PASSWORD: ${GRAFANA_STREADER_PASSWORD}
+      TZ: Europe/Rome
+    user: "1000:1000"
+    volumes:
+      - ./data/grafana:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
