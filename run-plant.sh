@@ -32,7 +32,7 @@ mkdir -p "${RUN}" "${LOG}"
 
 if [[ ! -x "${BEEP_BIN}" ]]; then
   echo "==> building beep-example → ${BEEP_BIN}"
-  gcc -O2 -o "${BEEP_BIN}" "${ROOT}/../../core/examples/beep.c" \
+  gcc -O2 -o "${BEEP_BIN}" "${ROOT}/beep.c" \
     $(pkg-config --cflags --libs starter-core gobject-2.0) \
     -Wl,-rpath,/usr/local/lib
 fi

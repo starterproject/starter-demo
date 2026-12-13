@@ -18,47 +18,26 @@ STARTER components built into the image (`starter-core`,
 `starter-configurable-service`, …) keep their own licenses from their
 source packages (GPL-3+ / LGPL-3+ as applicable).
 
-## Secrets (random, local only)
+## Requirements
 
-Passwords are **not** baked into the Docker image. On first setup,
-`./prepare-env.sh` generates random credentials, writes them to **gitignored**
-files (`.env`, `01-users.sql`), and **prints them on the console**.
+- Linux host with Docker and Compose
+- Avahi (`avahi-daemon`) for mDNS peer discovery
+- Outbound HTTPS to `api.wheretheiss.at` and `www.starter-project.org`
+  (image build downloads Autotools release archives)
 
-```bash
-cd demo
-./prepare-env.sh          # create .env + 01-users.sql, print passwords
-# or
-./prepare-env.sh --force  # rotate (then wipe data/mysql — see below)
-```
+## Quick start
 
-Re-running without `--force` keeps the existing `.env` and reprints the
-current passwords.
-
-Rotate + re-init MySQL (destroys local demo DB):
+From this directory (after unpacking the release tarball):
 
 ```bash
-docker compose down
-rm -rf data/mysql
-./prepare-env.sh --force
-docker compose --env-file .env up -d
+./start.sh
 ```
 
-## Build image
+That script:
 
-From `docker-build/` (needs `dist/starter-core-*.tar.gz` and
-`dist/starter-configurable-service-*.tar.gz`):
-
-```bash
-docker build -f demo/Dockerfile -t starter-demo:local .
-```
-
-## Run
-
-```bash
-cd demo
-./prepare-env.sh                    # once (or --force after wipe)
-docker compose --env-file .env up -d
-```
+1. Creates random local passwords (`.env`, gitignored) if missing  
+2. Builds `starter-demo:local` (fetches starter-core + STCS releases during build)  
+3. Starts MySQL + STARTER + Grafana via Compose  
 
 | Service | URL / port |
 |---------|------------|
@@ -66,14 +45,23 @@ docker compose --env-file .env up -d
 | MySQL   | 127.0.0.1:3307 |
 
 Grafana: anonymous **Viewer** (no login). Admin user `admin` with the
-password printed by `prepare-env.sh`.
+password printed by `./start.sh` / `./prepare-env.sh`.
 
-Stop: `docker compose down`  
-Legacy host plant (no image): `./run-plant.sh` (optional; still uses `.env` DB if present).
+Stop: `docker compose down`
+
+## Secrets only
+
+```bash
+./prepare-env.sh          # create or reprint passwords
+./prepare-env.sh --force  # rotate (then wipe data/mysql — see --help)
+```
 
 ## Notes
 
-- `starter` uses **host network** so Avahi/mDNS peer discovery works (Linux).
+- On every start, the `starter` entrypoint **ensures** MySQL users (`STWriter` /
+  `STReader`) and the STARTER schema exist (initdb alone is not enough if the
+  data volume was already created empty).
+- `starter` uses **host network** so Avahi/mDNS peer discovery works.
 - First SpaceTrack poll is on the clock minute; Geomap fills after history rows appear.
 - Do not commit `.env` or generated `01-users.sql`.
 - Authors: see [`AUTHORS`](AUTHORS).

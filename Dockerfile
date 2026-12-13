@@ -1,9 +1,9 @@
 # STARTER public demo image: core + STCS + beep + STDEMO plant.
-# Build from docker-build/:
-#   docker build -f demo/Dockerfile -t starter-demo:local .
 #
-# Runtime: compose (MySQL + Grafana) or:
-#   docker run --network host -e STARTER_DB_HOST=127.0.0.1 ...
+# Fetches Autotools release archives during build (no manual dist/ step).
+#
+#   ./start.sh
+#   # or: docker build -t starter-demo:local . && docker compose --env-file .env up -d
 
 ARG UBUNTU_VERSION=22.04
 
@@ -23,6 +23,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         bison \
         flex \
         texinfo \
+        xz-utils \
+        curl \
+        ca-certificates \
         libglib2.0-dev \
         libavahi-client-dev \
         libavahi-glib-dev \
@@ -31,17 +34,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libxml2-dev \
         libjson-glib-dev \
         libsoup-3.0-dev \
-        ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src
 
-ARG STARTER_CORE_TARBALL=starter-core-0.1.0.tar.gz
-ARG STARTER_CONFIGURABLE_SERVICE_TARBALL=starter-configurable-service-0.1.1.tar.gz
+# Release archives from the project Download page (override with --build-arg).
+ARG STARTER_CORE_URL=https://www.starter-project.org/downloads/starter-core-0.1.0.tar.xz
+ARG STARTER_CONFIGURABLE_SERVICE_URL=https://www.starter-project.org/downloads/starter-configurable-service-0.1.1.tar.xz
 
-COPY dist/${STARTER_CORE_TARBALL} /src/tarballs/
-RUN mkdir -p /src/starter-core \
-    && tar -xzf "/src/tarballs/${STARTER_CORE_TARBALL}" -C /src/starter-core --strip-components=1 \
+RUN mkdir -p /src/tarballs /src/starter-core \
+    && curl -fsSL -o /src/tarballs/starter-core.tar.xz "${STARTER_CORE_URL}" \
+    && tar -xaf /src/tarballs/starter-core.tar.xz -C /src/starter-core --strip-components=1 \
     && cd /src/starter-core \
     && ./configure --prefix="${PREFIX}" --enable-debug-server \
     && make -j"$(nproc)" \
@@ -52,15 +55,15 @@ RUN mkdir -p /src/starter-core \
     && glib-compile-schemas "${PREFIX}/share/glib-2.0/schemas" \
     && ldconfig
 
-# Patched beep (peer name + --history) — copy from demo/ (synced from core/examples).
-COPY demo/beep.c /src/beep.c
+COPY beep.c /src/beep.c
 RUN gcc -O2 -o "${PREFIX}/bin/beep-example" /src/beep.c \
         $(pkg-config --cflags --libs starter-core gobject-2.0) \
     && ldconfig
 
-COPY dist/${STARTER_CONFIGURABLE_SERVICE_TARBALL} /src/tarballs/
 RUN mkdir -p /src/starter-configurable-service \
-    && tar -xzf "/src/tarballs/${STARTER_CONFIGURABLE_SERVICE_TARBALL}" \
+    && curl -fsSL -o /src/tarballs/starter-configurable-service.tar.xz \
+        "${STARTER_CONFIGURABLE_SERVICE_URL}" \
+    && tar -xaf /src/tarballs/starter-configurable-service.tar.xz \
         -C /src/starter-configurable-service --strip-components=1 \
     && cd /src/starter-configurable-service \
     && ./configure --prefix="${PREFIX}" \
@@ -106,12 +109,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY --from=builder /usr/local /usr/local
 
-COPY demo/plant/iss-beep.conf /usr/local/etc/starter/rules.conf
-COPY demo/plant/space-track.stcs.xml \
+COPY plant/iss-beep.conf /usr/local/etc/starter/rules.conf
+COPY plant/space-track.stcs.xml \
      /usr/local/etc/starter/configurable-service/space-track.stcs.xml
-COPY demo/supervisord.conf /etc/supervisor/conf.d/stdemo.conf
-COPY demo/entrypoint-demo.sh /usr/local/libexec/starter/entrypoint-demo.sh
-COPY sql/skeleton.sql /usr/local/share/starter/sql/skeleton.sql
+COPY supervisord.conf /etc/supervisor/conf.d/stdemo.conf
+COPY entrypoint-demo.sh /usr/local/libexec/starter/entrypoint-demo.sh
+COPY 02-skeleton.sql /usr/local/share/starter/sql/skeleton.sql
 
 RUN echo /usr/local/lib > /etc/ld.so.conf.d/usr-local.conf \
     && ldconfig \
@@ -126,7 +129,6 @@ RUN echo /usr/local/lib > /etc/ld.so.conf.d/usr-local.conf \
     && glib-compile-schemas /usr/local/share/glib-2.0/schemas \
     && glib-compile-schemas /usr/share/glib-2.0/schemas
 
-# Defaults for compose (override at run)
 # DB passwords come from compose/.env (prepare-env.sh), not from the image.
 ENV STARTER_DB_HOST=127.0.0.1 \
     STARTER_DB_PORT=3307 \

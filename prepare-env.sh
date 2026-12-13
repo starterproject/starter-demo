@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Generate random demo secrets into .env + 01-users.sql and print them.
-# Run before the first `docker compose up` (or when rotating with --force).
+# Prefer ./start.sh for first run (secrets + build + compose).
 #
 # Passwords are NOT baked into the Docker image — only into local gitignored files.
 set -euo pipefail
@@ -16,13 +16,15 @@ usage() {
 Usage: $(basename "$0") [--force]
 
   Create .env and 01-users.sql with random passwords and print them.
-  Without --force, refuses to overwrite an existing .env.
+  Without --force, refuses to overwrite an existing .env (reprints instead).
+
+  Usual path: ./start.sh  (calls this when .env is missing, then builds and runs).
 
   After --force you must wipe MySQL data so init scripts re-run:
     docker compose down
     rm -rf data/mysql
     ./prepare-env.sh --force
-    docker compose --env-file .env up -d
+    ./start.sh
 EOF
 }
 
@@ -54,6 +56,8 @@ if [[ -f "${ENV_FILE}" && "${FORCE}" -eq 0 ]]; then
   MySQL STReader: ${MYSQL_STREADER_PASSWORD}
   Grafana admin:  ${GRAFANA_ADMIN_PASSWORD:-stdemo-admin}
   Grafana STReader env: ${GRAFANA_STREADER_PASSWORD}
+
+  Next: ./start.sh
 
 EOF
   exit 0
@@ -96,9 +100,7 @@ STARTER demo credentials (saved in .env — gitignored)
   Grafana admin:    admin / ${GRAFANA_ADMIN_PASSWORD}
   (Grafana anonymous Viewer needs no password)
 
-Next:
-  docker compose --env-file .env up -d
-  open http://127.0.0.1:3000/
+Next: ./start.sh
 
 If MySQL was already initialized with old passwords, wipe data/mysql first
 (see ./prepare-env.sh --help).

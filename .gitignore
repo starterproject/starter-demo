@@ -4,3 +4,4 @@ logs/
 run/beep-example
 .env
 01-users.sql
+dist/

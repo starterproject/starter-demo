@@ -1,6 +1,5 @@
-# STARTER demo — all containers.
-#   cd docker-build && docker build -f demo/Dockerfile -t starter-demo:local .
-#   cd demo && ./prepare-env.sh && docker compose --env-file .env up -d
+# STARTER demo — all containers (run from this repo root).
+#   ./start.sh
 #
 # Grafana: http://127.0.0.1:3000
 # MySQL:   127.0.0.1:3307
@@ -44,6 +43,7 @@ services:
       STARTER_DB_USER: STWriter
       STARTER_DB_PASS: ${MYSQL_STWRITER_PASSWORD}
       STARTER_MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_STREADER_PASSWORD: ${MYSQL_STREADER_PASSWORD}
       STARTER_SERVICE_MATCH: "^STDEMO:.*"
       TZ: Europe/Rome
     # In-container dbus + avahi (see entrypoint-demo.sh). Host network for mDNS.
