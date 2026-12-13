@@ -1,4 +1,4 @@
-# STARTER public demo image: core + STCS + beep + STDEMO plant.
+# STARTER public demo image: core + debugger + STCS + beep + STDEMO plant.
 #
 # Fetches Autotools release archives during build (no manual dist/ step).
 #
@@ -40,6 +40,7 @@ WORKDIR /src
 
 # Release archives from the project Download page (override with --build-arg).
 ARG STARTER_CORE_URL=https://www.starter-project.org/downloads/starter-core-0.1.0.tar.xz
+ARG STARTER_DEBUGGER_URL=https://www.starter-project.org/downloads/starter-debugger-0.1.0.tar.xz
 ARG STARTER_CONFIGURABLE_SERVICE_URL=https://www.starter-project.org/downloads/starter-configurable-service-0.1.1.tar.xz
 
 RUN mkdir -p /src/tarballs /src/starter-core \
@@ -53,6 +54,16 @@ RUN mkdir -p /src/tarballs /src/starter-core \
     && install -m 644 src/schemas/org.starter.gschema.xml \
         "${PREFIX}/share/glib-2.0/schemas/" \
     && glib-compile-schemas "${PREFIX}/share/glib-2.0/schemas" \
+    && ldconfig
+
+RUN mkdir -p /src/starter-debugger \
+    && curl -fsSL -o /src/tarballs/starter-debugger.tar.xz "${STARTER_DEBUGGER_URL}" \
+    && tar -xaf /src/tarballs/starter-debugger.tar.xz \
+        -C /src/starter-debugger --strip-components=1 \
+    && cd /src/starter-debugger \
+    && ./configure --prefix="${PREFIX}" \
+    && make -j"$(nproc)" \
+    && make install \
     && ldconfig
 
 COPY beep.c /src/beep.c

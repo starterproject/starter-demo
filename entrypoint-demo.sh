@@ -66,16 +66,26 @@ done
 
 echo "==> ensuring STARTER users + schema"
 # Passwords are [A-Za-z0-9] from prepare-env.sh — safe unquoted in SQL.
+# Keep root in sync with compose/.env (volume reuse can otherwise drift).
+# Create plant users for both '%' (Docker nets) and 'localhost'.
 mysql_root -e "
 CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\`
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_0900_ai_ci;
+ALTER USER 'root'@'%' IDENTIFIED BY '${ROOT_PASS}';
+ALTER USER 'root'@'localhost' IDENTIFIED BY '${ROOT_PASS}';
 CREATE USER IF NOT EXISTS 'STWriter'@'%' IDENTIFIED BY '${WRITER_PASS}';
+CREATE USER IF NOT EXISTS 'STWriter'@'localhost' IDENTIFIED BY '${WRITER_PASS}';
 CREATE USER IF NOT EXISTS 'STReader'@'%' IDENTIFIED BY '${READER_PASS}';
+CREATE USER IF NOT EXISTS 'STReader'@'localhost' IDENTIFIED BY '${READER_PASS}';
 ALTER USER 'STWriter'@'%' IDENTIFIED BY '${WRITER_PASS}';
+ALTER USER 'STWriter'@'localhost' IDENTIFIED BY '${WRITER_PASS}';
 ALTER USER 'STReader'@'%' IDENTIFIED BY '${READER_PASS}';
+ALTER USER 'STReader'@'localhost' IDENTIFIED BY '${READER_PASS}';
 GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO 'STWriter'@'%';
+GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO 'STWriter'@'localhost';
 GRANT SELECT ON \`${DB_NAME}\`.* TO 'STReader'@'%';
+GRANT SELECT ON \`${DB_NAME}\`.* TO 'STReader'@'localhost';
 FLUSH PRIVILEGES;
 "
 
